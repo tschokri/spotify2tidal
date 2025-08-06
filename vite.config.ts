@@ -8,5 +8,6 @@ export default defineConfig({
 		port: 3000,
 		strictPort: true,
 		host: true,
+		allowedHosts: ["6675e7af615c.ngrok-free.app", "88671453bdaf.ngrok-free.app", "4005a6dcd0d0.ngrok-free.app"],
 	},
 });

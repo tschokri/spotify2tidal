@@ -1,153 +1,130 @@
-import { useEffect, useRef, useState } from "react";
-import { init, initializeLogin, finalizeLogin, logout, credentialsProvider } from "@tidal-music/auth";
+import { useEffect, useState, useRef } from "react";
+import { init, initializeLogin, logout, credentialsProvider } from "@tidal-music/auth";
 
-interface TidalAuth {
-	isAuthenticated: boolean;
-	login: () => void;
-	logout: () => void;
-	accessToken: string | null;
+const STORAGE_KEY = "tidalAuthorizationCode";
+
+interface TidalUser {
+	id: string;
+	username: string;
+	firstName?: string;
+	lastName?: string;
+	email?: string;
+	countryCode: string;
 }
 
-export const useTidal = (clientId: string, redirectUri: string, scopes: string[]): TidalAuth => {
+export const useTidal = (clientId: string, redirectUri: string, scopes: string[]) => {
 	const [isAuthenticated, setIsAuthenticated] = useState(false);
-	const [accessToken, setAccessToken] = useState<string | null>(null);
-	const authStartedRef = useRef(false);
-	const [isInitialized, setIsInitialized] = useState(false);
+	const [isLoading, setIsLoading] = useState(true);
+	const [user, setUser] = useState<TidalUser | null>(null);
+	const initializedRef = useRef(false);
 
-	// Initialize Tidal SDK
+	// This effect checks for existing session ONLY - OAuth callbacks are handled by TidalCallback component
 	useEffect(() => {
-		const initializeTidalSDK = async () => {
+		// Only initialize once per component lifecycle
+		if (initializedRef.current) return;
+		initializedRef.current = true;
+
+		const checkExistingAuth = async () => {
+			setIsLoading(true);
 			try {
-				console.log("Initializing Tidal SDK...");
-				console.log("Client ID:", clientId);
-				console.log("Scopes:", scopes);
-				console.log("Redirect URI:", redirectUri);
+				// Initialize the SDK
+				await init({ clientId: clientId, credentialsStorageKey: STORAGE_KEY });
 
-				// Validate configuration
-				if (!clientId || clientId === "your_real_tidal_client_id_here") {
-					console.warn("⚠️ Tidal client ID appears to be placeholder or missing!");
-					console.warn(
-						"Please register your app at https://developer.tidal.com/ and update VITE_TIDAL_CLIENT_ID"
-					);
-					return;
+				// Only check for existing credentials, don't handle OAuth callbacks here
+				const credentials = await credentialsProvider.getCredentials();
+				if (credentials?.token) {
+					setIsAuthenticated(true);
+					console.log("✅ Found existing Tidal credentials");
+					// Fetch user data
+					await fetchUserData();
+				} else {
+					setIsAuthenticated(false);
+					console.log("ℹ️ No existing Tidal credentials found");
 				}
-
-				await init({
-					clientId,
-					clientUniqueKey: "spotify2tidal",
-					credentialsStorageKey: "tidal-credentials",
-					scopes: scopes.length > 0 ? scopes : ["r_usr"],
-				});
-
-				console.log("✅ Tidal SDK initialized successfully");
-				setIsInitialized(true);
-
-				// Check for existing credentials
-				try {
-					const existingCredentials = await credentialsProvider.getCredentials();
-					if (existingCredentials && existingCredentials.token) {
-						setAccessToken(existingCredentials.token);
-						setIsAuthenticated(true);
-						console.log("✅ Found existing Tidal credentials");
-					}
-				} catch {
-					console.log("No existing credentials found");
-				}
-			} catch (error) {
-				console.error("❌ Error initializing Tidal SDK:", error);
+			} catch (err) {
+				console.warn("Could not retrieve TIDAL credentials:", err);
+				setIsAuthenticated(false);
 			}
+			setIsLoading(false);
 		};
 
-		initializeTidalSDK();
-	}, [clientId, redirectUri, scopes]);
+		checkExistingAuth();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []); // Only run once on mount to prevent endless loop
 
-	// Handle auth callback
-	useEffect(() => {
-		const handleAuthCallback = async () => {
-			if (!isInitialized) return;
-
-			const url = new URL(window.location.href);
-			const queryString = url.search;
-
-			if (queryString && queryString.includes("code=")) {
-				console.log("Processing Tidal auth callback...");
-				try {
-					await finalizeLogin(queryString);
-
-					// Get credentials after successful login
-					const credentials = await credentialsProvider.getCredentials();
-					if (credentials && credentials.token) {
-						setAccessToken(credentials.token);
-						setIsAuthenticated(true);
-						console.log("✅ Tidal authentication successful");
-					}
-
-					// Clean up URL
-					window.history.replaceState({}, document.title, window.location.pathname);
-				} catch (error) {
-					console.error("❌ Error finalizing Tidal login:", error);
-					const errorMessage = error instanceof Error ? error.message : "Unknown error";
-					alert(`Tidal authentication failed: ${errorMessage}`);
-				}
-			}
-		};
-
-		handleAuthCallback();
-	}, [isInitialized]);
-
-	const login = async () => {
-		if (authStartedRef.current) return;
-
-		// Validate configuration before starting auth
-		if (!clientId || clientId === "your_real_tidal_client_id_here") {
-			alert(
-				"❌ Tidal client ID is not configured!\n\nPlease:\n1. Register your app at https://developer.tidal.com/\n2. Update VITE_TIDAL_CLIENT_ID in your .env file\n3. Restart the development server"
-			);
-			return;
-		}
-
-		if (!isInitialized) {
-			alert("❌ Tidal SDK is not initialized yet. Please wait a moment and try again.");
-			return;
-		}
-
-		authStartedRef.current = true;
-
+	const fetchUserData = async () => {
 		try {
-			console.log("Starting Tidal login flow...");
+			// Import the API client
+			const { createAPIClient } = await import("@tidal-music/api");
+			const api = createAPIClient(credentialsProvider);
 
-			const authUrl = await initializeLogin({
-				redirectUri,
-			});
-
-			console.log("Redirecting to Tidal auth:", authUrl);
-			window.location.href = authUrl;
+			// Fetch user profile
+			const response = await api.GET("/users/me");
+			if (response.data) {
+				setUser(response.data as TidalUser);
+				console.log("✅ Tidal user data fetched:", response.data);
+			}
 		} catch (error) {
-			console.error("❌ Error starting Tidal login:", error);
-			authStartedRef.current = false;
-			const errorMessage = error instanceof Error ? error.message : "Unknown error";
-			alert(
-				`Failed to start Tidal authentication: ${errorMessage}\n\nThis might be due to an invalid client ID. Please check your Tidal app configuration.`
-			);
+			console.error("❌ Failed to fetch Tidal user data:", error);
 		}
 	};
 
-	const handleLogout = () => {
+	const login = async () => {
 		try {
-			logout();
-			setIsAuthenticated(false);
-			setAccessToken(null);
-			authStartedRef.current = false;
-			console.log("✅ Tidal logout successful");
+			// Store expected service before redirecting
+			localStorage.setItem("auth_in_progress", "tidal");
+
+			await init({
+				clientId: clientId,
+				credentialsStorageKey: STORAGE_KEY,
+				scopes: scopes,
+			});
+
+			// Use /tidal-callback as the redirect URI for proper handling
+			const callbackUri = `${window.location.origin}/tidal-callback`;
+			const loginUrl = await initializeLogin({ redirectUri: callbackUri });
+
+			console.log("🎵 Redirecting to Tidal login:", loginUrl);
+			window.location.href = loginUrl;
+		} catch (err) {
+			console.error("Failed to start Tidal login:", err);
+			localStorage.removeItem("auth_in_progress");
+		}
+	};
+
+	const logoutUser = () => {
+		logout();
+		setIsAuthenticated(false);
+		setUser(null);
+		localStorage.removeItem("auth_in_progress");
+		window.location.reload();
+	};
+
+	// Function to refresh authentication state (called after OAuth callback)
+	const refreshAuthState = async () => {
+		try {
+			const credentials = await credentialsProvider.getCredentials();
+			if (credentials?.token) {
+				setIsAuthenticated(true);
+				await fetchUserData();
+				return true;
+			} else {
+				setIsAuthenticated(false);
+				return false;
+			}
 		} catch (error) {
-			console.error("❌ Error during Tidal logout:", error);
+			console.error("Failed to refresh auth state:", error);
+			setIsAuthenticated(false);
+			return false;
 		}
 	};
 
 	return {
 		isAuthenticated,
+		isLoading,
+		user,
 		login,
-		logout: handleLogout,
-		accessToken,
+		logout: logoutUser,
+		refreshAuthState, // Export this for use after callback
 	};
 };
