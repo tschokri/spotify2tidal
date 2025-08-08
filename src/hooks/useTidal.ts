@@ -12,7 +12,7 @@ interface TidalUser {
 	countryCode: string;
 }
 
-export const useTidal = (clientId: string, redirectUri: string, scopes: string[]) => {
+export const useTidal = (clientId: string, scopes: string[]) => {
 	const [isAuthenticated, setIsAuthenticated] = useState(false);
 	const [isLoading, setIsLoading] = useState(true);
 	const [user, setUser] = useState<TidalUser | null>(null);

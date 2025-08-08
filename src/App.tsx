@@ -20,11 +20,7 @@ const App = () => {
 		Scopes.playlistRead
 	);
 
-	const {
-		isAuthenticated: tidalAuthenticated,
-		user: tidalUser,
-		login: tidalLogin,
-	} = useTidal(import.meta.env.VITE_TIDAL_CLIENT_ID, import.meta.env.VITE_TIDAL_REDIRECT_TARGET, [
+	const { isAuthenticated: tidalAuthenticated, login: tidalLogin } = useTidal(import.meta.env.VITE_TIDAL_CLIENT_ID, [
 		"user.read",
 		"playlists.write",
 	]);
