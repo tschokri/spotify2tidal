@@ -16,33 +16,6 @@ const SpotifyPlaylistSelection = (props: SpotifyPlaylistSelectionProps) => {
 			<header style={{ padding: "1rem", textAlign: "center" }}>
 				<h1>Select Your Spotify Playlists</h1>
 				<p>{props.playlists.length} playlists found</p>
-				{props.tidalAuthenticated && (
-					<div
-						style={{
-							margin: "1rem 0",
-							padding: "0.8rem",
-							background: "#d4edda",
-							border: "1px solid #c3e6cb",
-							borderRadius: "6px",
-							color: "#155724",
-						}}
-					>
-						✅ Tidal is connected!
-						<button
-							onClick={() => props.navigate("/tidal-success")}
-							style={{
-								color: "#155724",
-								marginLeft: "0.5rem",
-								textDecoration: "underline",
-								background: "none",
-								border: "none",
-								cursor: "pointer",
-							}}
-						>
-							View Profile
-						</button>
-					</div>
-				)}
 				<div style={{ display: "flex", gap: "1rem", justifyContent: "center", alignItems: "center" }}>
 					<button onClick={props.handleTransferClick} disabled={props.selectedPlaylists.size === 0}>
 						{props.selectedPlaylists.size > 0

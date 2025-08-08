@@ -1,27 +1,55 @@
-import { createAPIClient } from "@tidal-music/api";
+import type { SpotifyApi } from "@spotify/web-api-ts-sdk";
 import { credentialsProvider } from "@tidal-music/auth";
 
 interface TransferToTidalProps {
 	credentialsProvider: typeof credentialsProvider;
+	spotifySdk: SpotifyApi;
 }
+
+type Track = {
+	isrc: string;
+};
+
+type SpotifyPlaylist = {
+	name: string;
+	description: string;
+	visibility: "PUBLIC" | "PRIVATE";
+	tracks: Track[];
+};
 
 const TransferToTidal = (props: TransferToTidalProps) => {
 	const selectedPlaylistIds = JSON.parse(localStorage.getItem("selectedPlaylists") || "[]") as string[];
-	const apiClient = createAPIClient(props.credentialsProvider);
-	const testTransfer = async () => {
-		await apiClient.POST("/playlists", {
-			params: { query: { countryCode: "DE" } },
-			body: {
-				data: {
-					attributes: {
-						accessType: "PUBLIC",
-						description: "playlist beschreibung",
-						name: "testplaylist via api",
-					},
-					type: "playlists",
-				},
-			},
+	const playlists: SpotifyPlaylist[] = [];
+	const parseSpotifyPlaylists = async () => {
+		const promises = selectedPlaylistIds.map(async (id) => {
+			const playlist = await props.spotifySdk.playlists.getPlaylist(id);
+			const tracks = playlist.tracks.items;
+			const validTracks = tracks
+				.filter((item) => {
+					return (
+						item.track &&
+						item.track.type === "track" &&
+						item.track.external_ids?.isrc &&
+						item.track.external_ids.isrc.length > 0
+					);
+				})
+				.map((item) => ({
+					isrc: item.track?.external_ids?.isrc || "",
+				}));
+
+			const spotifyPlaylist: SpotifyPlaylist = {
+				name: playlist.name,
+				description: playlist.description || "",
+				visibility: playlist.public ? "PUBLIC" : "PRIVATE",
+				tracks: validTracks,
+			};
+
+			playlists.push(spotifyPlaylist);
+			return spotifyPlaylist;
 		});
+
+		await Promise.all(promises);
+		console.log("Playlists to transfer:", playlists);
 	};
 
 	return (
@@ -32,7 +60,7 @@ const TransferToTidal = (props: TransferToTidalProps) => {
 					<li key={playlistId}>{playlistId}</li>
 				))}
 			</ul>
-			<button onClick={testTransfer}>Test Transfer</button>
+			<button onClick={parseSpotifyPlaylists}>Test Transfer</button>
 		</div>
 	);
 };

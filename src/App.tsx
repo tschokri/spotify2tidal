@@ -108,7 +108,7 @@ const App = () => {
 	}
 
 	if (appState === "transfer" && tidalAuthenticated) {
-		return <TransferToTidal credentialsProvider={credentialsProvider} />;
+		return <TransferToTidal credentialsProvider={credentialsProvider} spotifySdk={sdk} />;
 	}
 
 	return (
