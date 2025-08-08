@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom"; // Add this import
 import "./App.css";
 import SpotifyLogin from "./components/SpotifyLogin";
 import SpotifyPlaylistSelection from "./components/SpotifyPlaylistSelection";
+import TransferToTidal from "./components/TransferToTidal";
+import { credentialsProvider } from "@tidal-music/auth";
 
 type AppState = "spotify-auth" | "playlist-selection" | "tidal-auth" | "transfer";
 
@@ -61,8 +63,7 @@ const App = () => {
 		if (selectedPlaylists.size > 0) {
 			if (!tidalAuthenticated) {
 				console.log("Starting transfer process for playlists:", Array.from(selectedPlaylists));
-				// Store selected playlists in sessionStorage instead of localStorage
-				sessionStorage.setItem("selectedPlaylists", JSON.stringify(Array.from(selectedPlaylists)));
+				localStorage.setItem("selectedPlaylists", JSON.stringify(Array.from(selectedPlaylists)));
 				// Initiate Tidal authentication
 				tidalLogin();
 			} else {
@@ -107,48 +108,7 @@ const App = () => {
 	}
 
 	if (appState === "transfer" && tidalAuthenticated) {
-		return (
-			<div style={{ padding: "2rem", textAlign: "center" }}>
-				<h1>✅ Authentication Complete!</h1>
-				<p>Both Spotify and Tidal accounts are connected.</p>
-				{tidalUser && (
-					<div style={{ margin: "1rem 0", padding: "1rem", background: "#f5f5f5", borderRadius: "8px" }}>
-						<h3>Connected as: {tidalUser.username}</h3>
-						<button
-							onClick={() => navigate("/tidal-success")}
-							style={{
-								color: "#007bff",
-								textDecoration: "none",
-								border: "1px solid #007bff",
-								padding: "0.5rem 1rem",
-								borderRadius: "4px",
-								display: "inline-block",
-								marginTop: "0.5rem",
-								background: "white",
-								cursor: "pointer",
-							}}
-						>
-							View Tidal Profile Details →
-						</button>
-					</div>
-				)}
-				<p>Transfer process would begin here...</p>
-				<button
-					onClick={() => setAppState("playlist-selection")}
-					style={{
-						background: "#007bff",
-						color: "white",
-						padding: "0.8rem 1.5rem",
-						border: "none",
-						borderRadius: "6px",
-						marginTop: "1rem",
-						cursor: "pointer",
-					}}
-				>
-					← Back to Playlist Selection
-				</button>
-			</div>
-		);
+		return <TransferToTidal credentialsProvider={credentialsProvider} />;
 	}
 
 	return (
