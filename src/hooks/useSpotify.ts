@@ -5,7 +5,7 @@ export const useSpotify = (clientId: string, redirectUri: string, scopes: string
 	const [sdk, setSdk] = useState<SpotifyApi | null>(null);
 	const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-	// Use refs to prevent re-creation of SDK instances
+	// Use refs to prevent recreation of SDK instances
 	const sdkRef = useRef<SpotifyApi | null>(null);
 	const authRef = useRef<AuthorizationCodeWithPKCEStrategy | null>(null);
 	const initializedRef = useRef(false);
@@ -15,23 +15,23 @@ export const useSpotify = (clientId: string, redirectUri: string, scopes: string
 		if (initializedRef.current) return;
 		initializedRef.current = true;
 
-		console.log("🎵 Initializing Spotify SDK...");
+		console.log("Initializing Spotify SDK...");
 
-		// Initialize the SDK and check for an existing token.
+		// Initialize the SDK and check for existing token
 		const auth = new AuthorizationCodeWithPKCEStrategy(clientId, redirectUri, scopes);
 		const instance = new SpotifyApi(auth, config);
 
-		// Store in refs to prevent re-creation
+		// Store in refs to prevent recreation
 		authRef.current = auth;
 		sdkRef.current = instance;
 
-		// Check if we're returning from an OAuth callback
+		// Check if user's returning from an OAuth callback
 		const url = new URL(window.location.href);
 		const hasCode = url.searchParams.has("code");
 		const authService = localStorage.getItem("auth_in_progress");
 
 		if (hasCode && authService === "spotify") {
-			console.log("🎵 Processing Spotify OAuth callback...");
+			console.log("Processing Spotify OAuth callback...");
 			// Clear the auth service marker
 			localStorage.removeItem("auth_in_progress");
 
@@ -41,7 +41,7 @@ export const useSpotify = (clientId: string, redirectUri: string, scopes: string
 					if (authenticated) {
 						setSdk(instance);
 						setIsAuthenticated(true);
-						console.log("✅ Spotify authentication successful");
+						console.log("Spotify authentication successful");
 						// Clean up URL
 						window.history.replaceState({}, document.title, window.location.pathname);
 					}
@@ -59,7 +59,7 @@ export const useSpotify = (clientId: string, redirectUri: string, scopes: string
 					if (token && token.access_token) {
 						setSdk(instance);
 						setIsAuthenticated(true);
-						console.log("✅ Found existing Spotify token");
+						console.log("Found existing Spotify token");
 					} else {
 						setIsAuthenticated(false);
 					}

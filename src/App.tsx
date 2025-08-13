@@ -29,7 +29,6 @@ const App = () => {
 	const [selectedPlaylists, setSelectedPlaylists] = useState<Set<string>>(new Set());
 	const [appState, setAppState] = useState<AppState>(APP_STATES.SPOTIFY_AUTH);
 
-	// Load selected playlists from localStorage on mount
 	useEffect(() => {
 		const storedPlaylists = localStorage.getItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
 		if (storedPlaylists) {
@@ -43,7 +42,6 @@ const App = () => {
 		}
 	}, []);
 
-	// Save selected playlists to localStorage whenever they change
 	useEffect(() => {
 		if (selectedPlaylists.size > 0) {
 			localStorage.setItem(STORAGE_KEYS.SELECTED_PLAYLISTS, JSON.stringify(Array.from(selectedPlaylists)));
@@ -52,12 +50,10 @@ const App = () => {
 		}
 	}, [selectedPlaylists]);
 
-	// Determine current app state based on authentication status
 	useEffect(() => {
 		if (!isAuthenticated) {
 			setAppState(APP_STATES.SPOTIFY_AUTH);
 		} else if (selectedPlaylists.size > 0 && !tidalAuthenticated) {
-			// Only require Tidal auth if playlists are selected for transfer
 			setAppState(APP_STATES.TIDAL_AUTH);
 		} else if (tidalAuthenticated && isAuthenticated) {
 			setAppState(APP_STATES.TRANSFER);
@@ -87,10 +83,8 @@ const App = () => {
 		if (selectedPlaylists.size > 0) {
 			if (!tidalAuthenticated) {
 				console.log("Starting transfer process for playlists:", Array.from(selectedPlaylists));
-				// Initiate Tidal authentication
 				tidalLogin();
 			} else {
-				// Both services are authenticated, redirect to success page
 				navigate("/tidal-success");
 			}
 		}
@@ -106,16 +100,13 @@ const App = () => {
 		if (isAuthenticated) fetchPlaylists();
 	}, [sdk, isAuthenticated]);
 
-	// Handle return from Tidal auth - set app state to transfer
 	useEffect(() => {
 		if (tidalAuthenticated) {
-			console.log("✅ Tidal is now authenticated!");
+			console.log("Tidal is now authenticated!");
 			const storedPlaylists = localStorage.getItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
 			if (storedPlaylists) {
 				const playlistIds = JSON.parse(storedPlaylists);
 				console.log("Selected playlists ready for transfer:", playlistIds);
-				// Don't redirect to success page immediately
-				// Let the app state logic handle showing the transfer component
 				console.log("Setting app state to TRANSFER");
 			}
 		}

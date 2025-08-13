@@ -8,7 +8,7 @@ const TidalCallback = () => {
 	useEffect(() => {
 		const handleTidalCallback = async () => {
 			try {
-				console.log("🎵 Processing Tidal OAuth callback...");
+				console.log("Processing Tidal OAuth callback...");
 
 				// Initialize Tidal auth
 				await init({
@@ -19,7 +19,7 @@ const TidalCallback = () => {
 				// Finalize the login with the current URL's search params
 				await finalizeLogin(window.location.search);
 
-				console.log("✅ Tidal authentication successful");
+				console.log("Tidal authentication successful");
 
 				// Clear the auth in progress flag
 				localStorage.removeItem("auth_in_progress");
@@ -28,7 +28,7 @@ const TidalCallback = () => {
 				// and handle the flow appropriately
 				navigate("/", { replace: true });
 			} catch (error) {
-				console.error("❌ Tidal authentication failed:", error);
+				console.error("Tidal authentication failed:", error);
 				// Redirect back to app with error state
 				navigate("/?error=tidal_auth_failed", { replace: true });
 			}
