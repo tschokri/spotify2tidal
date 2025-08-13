@@ -17,6 +17,7 @@ export const useTidal = (clientId: string, scopes: string[]) => {
 	const [isLoading, setIsLoading] = useState(true);
 	const [user, setUser] = useState<TidalUser | null>(null);
 	const initializedRef = useRef(false);
+	const fetchingUserDataRef = useRef(false); // Add flag to prevent concurrent fetches
 
 	// This effect checks for existing session ONLY - OAuth callbacks are handled by TidalCallback component
 	useEffect(() => {
@@ -35,8 +36,10 @@ export const useTidal = (clientId: string, scopes: string[]) => {
 				if (credentials?.token) {
 					setIsAuthenticated(true);
 					console.log("✅ Found existing Tidal credentials");
-					// Fetch user data
-					await fetchUserData();
+					// Fetch user data only if we don't have it yet
+					if (!user) {
+						await fetchUserData();
+					}
 				} else {
 					setIsAuthenticated(false);
 					console.log("ℹ️ No existing Tidal credentials found");
@@ -53,7 +56,16 @@ export const useTidal = (clientId: string, scopes: string[]) => {
 	}, []); // Only run once on mount to prevent endless loop
 
 	const fetchUserData = async () => {
+		// Prevent concurrent fetches
+		if (fetchingUserDataRef.current) {
+			console.log("🔄 User data fetch already in progress, skipping...");
+			return;
+		}
+
 		try {
+			fetchingUserDataRef.current = true;
+			console.log("🔍 Fetching Tidal user data...");
+			
 			// Import the API client
 			const { createAPIClient } = await import("@tidal-music/api");
 			const api = createAPIClient(credentialsProvider);
@@ -66,6 +78,8 @@ export const useTidal = (clientId: string, scopes: string[]) => {
 			}
 		} catch (error) {
 			console.error("❌ Failed to fetch Tidal user data:", error);
+		} finally {
+			fetchingUserDataRef.current = false;
 		}
 	};
 
@@ -106,7 +120,10 @@ export const useTidal = (clientId: string, scopes: string[]) => {
 			const credentials = await credentialsProvider.getCredentials();
 			if (credentials?.token) {
 				setIsAuthenticated(true);
-				await fetchUserData();
+				// Only fetch user data if not already being fetched
+				if (!fetchingUserDataRef.current && !user) {
+					await fetchUserData();
+				}
 				return true;
 			} else {
 				setIsAuthenticated(false);

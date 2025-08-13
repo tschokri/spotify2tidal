@@ -2,17 +2,17 @@ import { useSpotify } from "./hooks/useSpotify";
 import { useTidal } from "./hooks/useTidal";
 import { Scopes, type SimplifiedPlaylist } from "@spotify/web-api-ts-sdk";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom"; // Add this import
+import { useNavigate } from "react-router-dom";
 import "./App.css";
 import SpotifyLogin from "./components/SpotifyLogin";
 import SpotifyPlaylistSelection from "./components/SpotifyPlaylistSelection";
 import TransferToTidal from "./components/TransferToTidal";
 import { credentialsProvider } from "@tidal-music/auth";
-
-type AppState = "spotify-auth" | "playlist-selection" | "tidal-auth" | "transfer";
+import { APP_STATES, STORAGE_KEYS } from "./constants";
+import type { AppState } from "./types";
 
 const App = () => {
-	const navigate = useNavigate(); // Add this
+	const navigate = useNavigate();
 
 	const { sdk, isAuthenticated, login } = useSpotify(
 		import.meta.env.VITE_SPOTIFY_CLIENT_ID,
@@ -27,19 +27,42 @@ const App = () => {
 
 	const [playlists, setPlaylists] = useState<SimplifiedPlaylist[]>([]);
 	const [selectedPlaylists, setSelectedPlaylists] = useState<Set<string>>(new Set());
-	const [appState, setAppState] = useState<AppState>("spotify-auth");
+	const [appState, setAppState] = useState<AppState>(APP_STATES.SPOTIFY_AUTH);
+
+	// Load selected playlists from localStorage on mount
+	useEffect(() => {
+		const storedPlaylists = localStorage.getItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
+		if (storedPlaylists) {
+			try {
+				const playlistIds = JSON.parse(storedPlaylists) as string[];
+				setSelectedPlaylists(new Set(playlistIds));
+			} catch (error) {
+				console.error("Failed to parse stored playlists:", error);
+				localStorage.removeItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
+			}
+		}
+	}, []);
+
+	// Save selected playlists to localStorage whenever they change
+	useEffect(() => {
+		if (selectedPlaylists.size > 0) {
+			localStorage.setItem(STORAGE_KEYS.SELECTED_PLAYLISTS, JSON.stringify(Array.from(selectedPlaylists)));
+		} else {
+			localStorage.removeItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
+		}
+	}, [selectedPlaylists]);
 
 	// Determine current app state based on authentication status
 	useEffect(() => {
 		if (!isAuthenticated) {
-			setAppState("spotify-auth");
+			setAppState(APP_STATES.SPOTIFY_AUTH);
 		} else if (selectedPlaylists.size > 0 && !tidalAuthenticated) {
 			// Only require Tidal auth if playlists are selected for transfer
-			setAppState("tidal-auth");
+			setAppState(APP_STATES.TIDAL_AUTH);
 		} else if (tidalAuthenticated && isAuthenticated) {
-			setAppState("transfer");
+			setAppState(APP_STATES.TRANSFER);
 		} else {
-			setAppState("playlist-selection");
+			setAppState(APP_STATES.PLAYLIST_SELECTION);
 		}
 	}, [isAuthenticated, tidalAuthenticated, selectedPlaylists.size]);
 
@@ -55,11 +78,15 @@ const App = () => {
 		});
 	};
 
+	const clearAllSelections = () => {
+		setSelectedPlaylists(new Set());
+		localStorage.removeItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
+	};
+
 	const handleTransferClick = () => {
 		if (selectedPlaylists.size > 0) {
 			if (!tidalAuthenticated) {
 				console.log("Starting transfer process for playlists:", Array.from(selectedPlaylists));
-				localStorage.setItem("selectedPlaylists", JSON.stringify(Array.from(selectedPlaylists)));
 				// Initiate Tidal authentication
 				tidalLogin();
 			} else {
@@ -79,21 +106,20 @@ const App = () => {
 		if (isAuthenticated) fetchPlaylists();
 	}, [sdk, isAuthenticated]);
 
-	// Handle return from Tidal auth - redirect to success page
+	// Handle return from Tidal auth - set app state to transfer
 	useEffect(() => {
 		if (tidalAuthenticated) {
 			console.log("✅ Tidal is now authenticated!");
-			const storedPlaylists = sessionStorage.getItem("selectedPlaylists");
+			const storedPlaylists = localStorage.getItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
 			if (storedPlaylists) {
 				const playlistIds = JSON.parse(storedPlaylists);
 				console.log("Selected playlists ready for transfer:", playlistIds);
-				// Clear the stored selection
-				sessionStorage.removeItem("selectedPlaylists");
-				// Redirect to success page
-				navigate("/tidal-success");
+				// Don't redirect to success page immediately
+				// Let the app state logic handle showing the transfer component
+				console.log("Setting app state to TRANSFER");
 			}
 		}
-	}, [tidalAuthenticated, navigate]);
+	}, [tidalAuthenticated]);
 
 	if (!isAuthenticated) {
 		return <SpotifyLogin login={login} />;
@@ -103,8 +129,8 @@ const App = () => {
 		return <div style={{ padding: "2rem", textAlign: "center" }}>Loading playlists...</div>;
 	}
 
-	if (appState === "transfer" && tidalAuthenticated) {
-		return <TransferToTidal credentialsProvider={credentialsProvider} spotifySdk={sdk} />;
+	if (appState === APP_STATES.TRANSFER && tidalAuthenticated) {
+		return <TransferToTidal credentialsProvider={credentialsProvider} spotifySdk={sdk} navigate={navigate} />;
 	}
 
 	return (
@@ -115,6 +141,7 @@ const App = () => {
 			playlists={playlists}
 			tidalAuthenticated={tidalAuthenticated}
 			togglePlaylistSelection={togglePlaylistSelection}
+			clearAllSelections={clearAllSelections}
 		/>
 	);
 };

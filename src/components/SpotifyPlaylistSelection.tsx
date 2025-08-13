@@ -1,14 +1,4 @@
-import type { SimplifiedPlaylist } from "@spotify/web-api-ts-sdk";
-import type { NavigateFunction } from "react-router-dom";
-
-interface SpotifyPlaylistSelectionProps {
-	playlists: SimplifiedPlaylist[];
-	selectedPlaylists: Set<string>;
-	tidalAuthenticated: boolean;
-	handleTransferClick: () => void;
-	navigate: NavigateFunction;
-	togglePlaylistSelection: (playlistId: string) => void;
-}
+import type { SpotifyPlaylistSelectionProps } from "../types";
 
 const SpotifyPlaylistSelection = (props: SpotifyPlaylistSelectionProps) => {
 	return (
@@ -26,6 +16,14 @@ const SpotifyPlaylistSelection = (props: SpotifyPlaylistSelectionProps) => {
 								  }`
 							: "Select playlists to transfer"}
 					</button>
+					{props.selectedPlaylists.size > 0 && (
+						<button
+							onClick={props.clearAllSelections}
+							style={{ backgroundColor: "#f44336", color: "white" }}
+						>
+							Clear All ({props.selectedPlaylists.size})
+						</button>
+					)}
 				</div>
 			</header>
 			<div className="grid">

@@ -1,27 +1,75 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useTidal } from "../hooks/useTidal";
+import { logout, credentialsProvider } from "@tidal-music/auth";
+
+interface TidalUser {
+	id: string;
+	username: string;
+	firstName?: string;
+	lastName?: string;
+	email?: string;
+	countryCode: string;
+}
 
 const TidalSuccess = () => {
 	const navigate = useNavigate();
-	const { isAuthenticated, user, logout } = useTidal(
-		import.meta.env.VITE_TIDAL_CLIENT_ID,
-		import.meta.env.VITE_TIDAL_REDIRECT_TARGET,
-		["user.read", "playlists.write"]
-	);
+	const [user, setUser] = useState<TidalUser | null>(null);
+	const [isLoading, setIsLoading] = useState(true);
+	const [isAuthenticated, setIsAuthenticated] = useState(false);
 
 	useEffect(() => {
-		// If not authenticated, redirect back to home
-		if (!isAuthenticated) {
-			navigate("/");
-		}
-	}, [isAuthenticated, navigate]);
+		const fetchUserData = async () => {
+			try {
+				// Check if we have valid credentials
+				const credentials = await credentialsProvider.getCredentials();
+				if (!credentials?.token) {
+					console.log("❌ No Tidal credentials found, redirecting to home");
+					navigate("/");
+					return;
+				}
 
-	if (!isAuthenticated || !user) {
+				setIsAuthenticated(true);
+
+				// Import the API client and fetch user data
+				const { createAPIClient } = await import("@tidal-music/api");
+				const api = createAPIClient(credentialsProvider);
+
+				const response = await api.GET("/users/me");
+				if (response.data) {
+					setUser(response.data as TidalUser);
+					console.log("✅ Tidal user data loaded successfully");
+				}
+			} catch (error) {
+				console.error("❌ Failed to fetch Tidal user data:", error);
+				navigate("/");
+			} finally {
+				setIsLoading(false);
+			}
+		};
+
+		fetchUserData();
+	}, [navigate]);
+
+	const handleLogout = () => {
+		logout();
+		localStorage.removeItem("auth_in_progress");
+		navigate("/");
+	};
+
+	if (isLoading) {
 		return (
 			<div style={{ padding: "2rem", textAlign: "center" }}>
 				<h1>🔄 Loading Tidal User Data...</h1>
 				<p>Please wait while we fetch your profile information.</p>
+			</div>
+		);
+	}
+
+	if (!isAuthenticated || !user) {
+		return (
+			<div style={{ padding: "2rem", textAlign: "center" }}>
+				<h1>❌ Authentication Error</h1>
+				<p>Unable to load Tidal user data. Redirecting...</p>
 			</div>
 		);
 	}
@@ -88,10 +136,7 @@ const TidalSuccess = () => {
 				</button>
 
 				<button
-					onClick={() => {
-						logout();
-						navigate("/");
-					}}
+					onClick={handleLogout}
 					style={{
 						background: "#dc3545",
 						color: "white",
