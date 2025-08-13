@@ -24,13 +24,11 @@ import {
 	CircularProgress,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { useNavigate } from "react-router-dom";
 
 const TransferToTidal = (props: TransferToTidalProps) => {
 	const selectedPlaylistIds = JSON.parse(localStorage.getItem(STORAGE_KEYS.SELECTED_PLAYLISTS) || "[]") as string[];
 	const [playlistsProgress, setPlaylistsProgress] = useState<PlaylistProgress[]>([]);
 	const [isTransferring, setIsTransferring] = useState(false);
-	const navigate = useNavigate();
 	const [expandedAccordions, setExpandedAccordions] = useState<Set<string>>(new Set());
 	const handleAccordionChange = (playlistId: string) => {
 		setExpandedAccordions((prev) => {
@@ -415,51 +413,11 @@ const TransferToTidal = (props: TransferToTidalProps) => {
 
 	return (
 		<div style={{ width: "100vw", height: "100vh", display: "flex", flexDirection: "column" }}>
-			{/* Header with back button */}
-			<div
-				style={{
-					padding: "20px",
-					borderBottom: "2px solid #383838",
-					backgroundColor: "#1a1a1a",
-					display: "flex",
-					justifyContent: "space-between",
-					alignItems: "center",
-				}}
-			>
-				<button
-					onClick={() => navigate("/playlist-selection")}
-					style={{
-						background: "#6c757d",
-						color: "white",
-						padding: "0.8rem 1.5rem",
-						border: "none",
-						borderRadius: "6px",
-						cursor: "pointer",
-						fontSize: "1rem",
-						display: "flex",
-						alignItems: "center",
-						gap: "8px",
-						margin: "0 10px 0 10px",
-					}}
-				>
-					← Back to Playlist Selection
-				</button>
-				<h1 style={{ margin: 0, color: "white" }}>Transfer to Tidal</h1>
-				<div
-					style={{
-						display: "flex",
-						alignItems: "center",
-						gap: "10px",
-						color: "#28a745",
-						fontSize: "0.9rem",
-					}}
-				>
-					✅ Connected to Spotify & Tidal
-				</div>
-			</div>
-
 			{/* Your existing transfer content */}
-			<div style={{ flex: 1, overflow: "auto", backgroundColor: "#0f0f0f" }}>
+			<div style={{ flex: 1, overflow: "auto", backgroundColor: "#0f0f0f", padding: "20px" }}>
+				<h1 style={{ margin: 0, color: "white", width: "100%", textAlign: "center", padding: "10px" }}>
+					Transfer to Tidal
+				</h1>
 				{selectedPlaylistIds.length > 0 ? (
 					<div style={{ maxWidth: "800px", margin: "0 auto", padding: "0 1rem" }}>
 						<Box
@@ -483,7 +441,7 @@ const TransferToTidal = (props: TransferToTidalProps) => {
 									onClick={transferToTidal}
 									disabled={isTransferring}
 									style={{
-										background: isTransferring ? "#333" : "#646cff",
+										background: isTransferring ? "#333" : "#646cffff",
 										color: "white",
 										padding: "0.8rem 1.5rem",
 										border: "none",
@@ -511,7 +469,22 @@ const TransferToTidal = (props: TransferToTidalProps) => {
 								</button>
 							</Box>
 						</Box>
-
+						<button
+							style={{
+								width: "100%",
+								alignSelf: "stretch",
+								maxHeight: "40px",
+								border: "none",
+								color: "white",
+								padding: "0.5rem 1.5rem",
+								borderRadius: "8px",
+								cursor: "pointer",
+								fontSize: "1rem",
+								background: "#646cff5d",
+							}}
+						>
+							Edit playlist selection
+						</button>
 						{playlistsProgress.length > 0 ? (
 							<Box sx={{ mt: 2 }}>
 								{playlistsProgress.map((playlist, index) => (
