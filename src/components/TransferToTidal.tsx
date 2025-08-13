@@ -345,9 +345,7 @@ const TransferToTidal = (props: TransferToTidalProps) => {
 		setIsTransferring(false);
 
 		localStorage.removeItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
-		alert("Transfer completed! Selected playlists have been cleared.");
-
-		props.navigate("/tidal-success");
+		alert("Transfer completed!");
 	};
 	const getPlaylistStatusText = (status: PlaylistProgress["status"]): string => {
 		switch (status) {
@@ -478,10 +476,11 @@ const TransferToTidal = (props: TransferToTidalProps) => {
 								color: "white",
 								padding: "0.5rem 1.5rem",
 								borderRadius: "8px",
-								cursor: "pointer",
 								fontSize: "1rem",
-								background: "#646cff5d",
+								background: isTransferring ? "#333" : "#646cff5d",
+								cursor: isTransferring ? "not-allowed" : "pointer",
 							}}
+							disabled={isTransferring}
 						>
 							Edit playlist selection
 						</button>
