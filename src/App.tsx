@@ -28,7 +28,6 @@ const App = () => {
 	const [playlists, setPlaylists] = useState<SimplifiedPlaylist[]>([]);
 	const [selectedPlaylists, setSelectedPlaylists] = useState<Set<string>>(new Set());
 
-	// Load selected playlists from localStorage on mount
 	useEffect(() => {
 		const storedPlaylists = localStorage.getItem(STORAGE_KEYS.SELECTED_PLAYLISTS);
 		if (storedPlaylists) {
@@ -42,7 +41,6 @@ const App = () => {
 		}
 	}, []);
 
-	// Save selected playlists to localStorage
 	useEffect(() => {
 		if (selectedPlaylists.size > 0) {
 			localStorage.setItem(STORAGE_KEYS.SELECTED_PLAYLISTS, JSON.stringify(Array.from(selectedPlaylists)));
@@ -51,7 +49,6 @@ const App = () => {
 		}
 	}, [selectedPlaylists]);
 
-	// Fetch playlists when authenticated
 	useEffect(() => {
 		const fetchPlaylists = async () => {
 			if (!sdk || playlists.length > 0) return; // Don't fetch if already loaded
@@ -90,7 +87,6 @@ const App = () => {
 		}
 	}, [sdk, isAuthenticated, playlists.length]);
 
-	// Only redirect to playlist selection if on root and authenticated
 	useEffect(() => {
 		if (isAuthenticated && location.pathname === "/") {
 			navigate("/playlist-selection", { replace: true });
@@ -125,20 +121,16 @@ const App = () => {
 		}
 	};
 
-	// Handle authentication states
 	if (!isAuthenticated) {
 		return <SpotifyLogin login={login} />;
 	}
 
-	// Show loading state while fetching playlists (only on initial load)
 	if (!sdk || (playlists.length === 0 && location.pathname === "/")) {
 		return <div style={{ padding: "2rem", textAlign: "center", color: "white" }}>Loading playlists...</div>;
 	}
 
-	// Render based on current route
 	switch (location.pathname) {
 		case "/":
-			// This will redirect to /playlist-selection via useEffect above
 			return null;
 
 		case "/playlist-selection":
@@ -155,14 +147,12 @@ const App = () => {
 
 		case "/transfer":
 			if (!tidalAuthenticated) {
-				// Redirect back to playlist selection if not authenticated with Tidal
 				navigate("/playlist-selection", { replace: true });
 				return null;
 			}
 			return <TransferToTidal credentialsProvider={credentialsProvider} spotifySdk={sdk} navigate={navigate} />;
 
 		default:
-			// Fallback to playlist selection for unknown routes
 			navigate("/playlist-selection", { replace: true });
 			return null;
 	}
