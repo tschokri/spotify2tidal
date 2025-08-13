@@ -24,11 +24,13 @@ import {
 	CircularProgress,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { useNavigate } from "react-router-dom";
 
 const TransferToTidal = (props: TransferToTidalProps) => {
 	const selectedPlaylistIds = JSON.parse(localStorage.getItem(STORAGE_KEYS.SELECTED_PLAYLISTS) || "[]") as string[];
 	const [playlistsProgress, setPlaylistsProgress] = useState<PlaylistProgress[]>([]);
 	const [isTransferring, setIsTransferring] = useState(false);
+	const navigate = useNavigate();
 	const [expandedAccordions, setExpandedAccordions] = useState<Set<string>>(new Set());
 	const handleAccordionChange = (playlistId: string) => {
 		setExpandedAccordions((prev) => {
@@ -412,295 +414,350 @@ const TransferToTidal = (props: TransferToTidalProps) => {
 	};
 
 	return (
-		<div className="app" style={{ padding: "1rem", minHeight: "100vh" }}>
-			<header style={{ padding: "1rem", textAlign: "center", marginBottom: "2rem" }}>
-				<h1>Transfer Playlists to Tidal</h1>
-			</header>
+		<div style={{ width: "100vw", height: "100vh", display: "flex", flexDirection: "column" }}>
+			{/* Header with back button */}
+			<div
+				style={{
+					padding: "20px",
+					borderBottom: "2px solid #383838",
+					backgroundColor: "#1a1a1a",
+					display: "flex",
+					justifyContent: "space-between",
+					alignItems: "center",
+				}}
+			>
+				<button
+					onClick={() => navigate("/playlist-selection")}
+					style={{
+						background: "#6c757d",
+						color: "white",
+						padding: "0.8rem 1.5rem",
+						border: "none",
+						borderRadius: "6px",
+						cursor: "pointer",
+						fontSize: "1rem",
+						display: "flex",
+						alignItems: "center",
+						gap: "8px",
+						margin: "0 10px 0 10px",
+					}}
+				>
+					← Back to Playlist Selection
+				</button>
+				<h1 style={{ margin: 0, color: "white" }}>Transfer to Tidal</h1>
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						gap: "10px",
+						color: "#28a745",
+						fontSize: "0.9rem",
+					}}
+				>
+					✅ Connected to Spotify & Tidal
+				</div>
+			</div>
 
-			{selectedPlaylistIds.length > 0 ? (
-				<div style={{ maxWidth: "800px", margin: "0 auto", padding: "0 1rem" }}>
-					<Box
-						sx={{
-							mb: 3,
-							display: "flex",
-							justifyContent: "space-between",
-							alignItems: "center",
-							background: "#1e1e1e",
-							padding: "1rem",
-							borderRadius: "8px",
-							border: "2px solid transparent",
-						}}
-					>
-						<Typography variant="h6" sx={{ color: "white", fontWeight: 600 }}>
-							Selected Playlists ({selectedPlaylistIds.length})
-						</Typography>
-						<Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-							{isTransferring && <CircularProgress size={24} sx={{ color: "#646cff" }} />}
-							<button
-								onClick={transferToTidal}
-								disabled={isTransferring}
-								style={{
-									background: isTransferring ? "#333" : "#646cff",
-									color: "white",
-									padding: "0.8rem 1.5rem",
-									border: "none",
-									borderRadius: "8px",
-									fontSize: "1rem",
-									cursor: isTransferring ? "not-allowed" : "pointer",
-									fontWeight: "600",
-									transition: "all 0.2s ease",
-									boxShadow: isTransferring ? "none" : "0 2px 8px rgba(100, 108, 255, 0.3)",
-								}}
-								onMouseOver={(e) => {
-									if (!isTransferring) {
-										e.currentTarget.style.background = "#747bff";
-										e.currentTarget.style.transform = "translateY(-1px)";
-									}
-								}}
-								onMouseOut={(e) => {
-									if (!isTransferring) {
-										e.currentTarget.style.background = "#646cff";
-										e.currentTarget.style.transform = "translateY(0)";
-									}
-								}}
-							>
-								{isTransferring ? "Transferring..." : "Start Transfer to TIDAL"}
-							</button>
-						</Box>
-					</Box>
-
-					{playlistsProgress.length > 0 ? (
-						<Box sx={{ mt: 2 }}>
-							{playlistsProgress.map((playlist, index) => (
-								<Accordion
-									key={playlist.id}
-									expanded={
-										expandedAccordions.has(playlist.id) ||
-										playlist.status === "searching" ||
-										playlist.status === "adding"
-									}
-									onChange={() => handleAccordionChange(playlist.id)}
-									sx={{
-										mb: 2,
-										background: "#1e1e1e",
-										border: "2px solid transparent",
-										borderRadius: "8px !important",
-										boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
+			{/* Your existing transfer content */}
+			<div style={{ flex: 1, overflow: "auto", backgroundColor: "#0f0f0f" }}>
+				{selectedPlaylistIds.length > 0 ? (
+					<div style={{ maxWidth: "800px", margin: "0 auto", padding: "0 1rem" }}>
+						<Box
+							sx={{
+								mb: 3,
+								display: "flex",
+								justifyContent: "space-between",
+								alignItems: "center",
+								background: "#1e1e1e",
+								padding: "1rem",
+								borderRadius: "8px",
+								border: "2px solid transparent",
+							}}
+						>
+							<Typography variant="h6" sx={{ color: "white", fontWeight: 600 }}>
+								Selected Playlists ({selectedPlaylistIds.length})
+							</Typography>
+							<Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
+								{isTransferring && <CircularProgress size={24} sx={{ color: "#646cff" }} />}
+								<button
+									onClick={transferToTidal}
+									disabled={isTransferring}
+									style={{
+										background: isTransferring ? "#333" : "#646cff",
+										color: "white",
+										padding: "0.8rem 1.5rem",
+										border: "none",
+										borderRadius: "8px",
+										fontSize: "1rem",
+										cursor: isTransferring ? "not-allowed" : "pointer",
+										fontWeight: "600",
 										transition: "all 0.2s ease",
-										"&:hover": {
-											transform: "translateY(-1px)",
-											boxShadow: "0 4px 12px rgba(0, 0, 0, 0.4)",
-											border:
-												playlist.status === "completed"
-													? "2px solid #4caf50"
-													: playlist.status === "error"
-													? "2px solid #f44336"
-													: playlist.status === "searching" || playlist.status === "adding"
-													? "2px solid #646cff"
-													: "2px solid #333",
-										},
-										"&:before": {
-											display: "none",
-										},
+										boxShadow: isTransferring ? "none" : "0 2px 8px rgba(100, 108, 255, 0.3)",
+									}}
+									onMouseOver={(e) => {
+										if (!isTransferring) {
+											e.currentTarget.style.background = "#747bff";
+											e.currentTarget.style.transform = "translateY(-1px)";
+										}
+									}}
+									onMouseOut={(e) => {
+										if (!isTransferring) {
+											e.currentTarget.style.background = "#646cff";
+											e.currentTarget.style.transform = "translateY(0)";
+										}
 									}}
 								>
-									<AccordionSummary
-										expandIcon={<ExpandMoreIcon sx={{ color: "#646cff" }} />}
-										aria-controls={`panel${index}-content`}
-										id={`panel${index}-header`}
+									{isTransferring ? "Transferring..." : "Start Transfer to TIDAL"}
+								</button>
+							</Box>
+						</Box>
+
+						{playlistsProgress.length > 0 ? (
+							<Box sx={{ mt: 2 }}>
+								{playlistsProgress.map((playlist, index) => (
+									<Accordion
+										key={playlist.id}
+										expanded={
+											expandedAccordions.has(playlist.id) ||
+											playlist.status === "searching" ||
+											playlist.status === "adding"
+										}
+										onChange={() => handleAccordionChange(playlist.id)}
 										sx={{
-											background: "transparent",
-											color: "white",
+											mb: 2,
+											background: "#1e1e1e",
+											border: "2px solid transparent",
+											borderRadius: "8px !important",
+											boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
+											transition: "all 0.2s ease",
 											"&:hover": {
-												background: "rgba(100, 108, 255, 0.05)",
+												transform: "translateY(-1px)",
+												boxShadow: "0 4px 12px rgba(0, 0, 0, 0.4)",
+												border:
+													playlist.status === "completed"
+														? "2px solid #4caf50"
+														: playlist.status === "error"
+														? "2px solid #f44336"
+														: playlist.status === "searching" ||
+														  playlist.status === "adding"
+														? "2px solid #646cff"
+														: "2px solid #333",
+											},
+											"&:before": {
+												display: "none",
 											},
 										}}
 									>
-										<Box sx={{ display: "flex", alignItems: "center", gap: 2, width: "100%" }}>
-											<Typography
-												variant="h6"
-												sx={{ flexGrow: 1, color: "white", fontWeight: 600 }}
-											>
-												{playlist.name}
-											</Typography>
-											<Chip
-												label={getPlaylistStatusText(playlist.status)}
-												sx={{
-													backgroundColor:
-														playlist.status === "completed"
-															? "#4caf50"
-															: playlist.status === "error"
-															? "#f44336"
-															: playlist.status === "searching" ||
-															  playlist.status === "adding"
-															? "#646cff"
-															: "#333",
-													color: "white",
-													fontWeight: "500",
-												}}
-												size="small"
-											/>
-											{playlist.tracks.length > 0 && (
-												<Typography variant="body2" sx={{ color: "#aaa", fontWeight: "500" }}>
-													{
-														playlist.tracks.filter(
-															(t) => t.status === "found" || t.status === "added"
-														).length
-													}{" "}
-													/ {playlist.tracks.length} found
+										<AccordionSummary
+											expandIcon={<ExpandMoreIcon sx={{ color: "#646cff" }} />}
+											aria-controls={`panel${index}-content`}
+											id={`panel${index}-header`}
+											sx={{
+												background: "transparent",
+												color: "white",
+												"&:hover": {
+													background: "rgba(100, 108, 255, 0.05)",
+												},
+											}}
+										>
+											<Box sx={{ display: "flex", alignItems: "center", gap: 2, width: "100%" }}>
+												<Typography
+													variant="h6"
+													sx={{ flexGrow: 1, color: "white", fontWeight: 600 }}
+												>
+													{playlist.name}
 												</Typography>
-											)}
-										</Box>
-									</AccordionSummary>
-									<AccordionDetails sx={{ background: "transparent", color: "white" }}>
-										{playlist.tracks.length > 0 ? (
-											<>
-												{playlist.status === "searching" &&
-													typeof playlist.currentTrackIndex === "number" && (
-														<Box sx={{ mb: 2 }}>
-															<Typography
-																variant="body2"
-																sx={{ color: "#aaa", mb: 1 }}
-																gutterBottom
-															>
-																Processing track {playlist.currentTrackIndex + 1} of{" "}
-																{playlist.tracks.length}
-															</Typography>
-															<LinearProgress
-																variant="determinate"
-																value={
-																	(playlist.currentTrackIndex /
-																		playlist.tracks.length) *
-																	100
-																}
-																sx={{
-																	backgroundColor: "#333",
-																	"& .MuiLinearProgress-bar": {
-																		backgroundColor: "#646cff",
-																	},
-																	borderRadius: "4px",
-																}}
-															/>
-														</Box>
-													)}
-												<List dense sx={{ padding: 0 }}>
-													{playlist.tracks.map((track, trackIndex) => (
-														<ListItem
-															key={trackIndex}
-															sx={{
-																backgroundColor:
-																	playlist.currentTrackIndex === trackIndex &&
-																	playlist.status === "searching"
-																		? "rgba(100, 108, 255, 0.15)"
-																		: "transparent",
-																borderRadius: "6px",
-																mb: 0.5,
-																border:
-																	playlist.currentTrackIndex === trackIndex &&
-																	playlist.status === "searching"
-																		? "1px solid rgba(100, 108, 255, 0.3)"
-																		: "1px solid transparent",
-																transition: "all 0.2s ease",
-																"&:hover": {
-																	backgroundColor: "rgba(255, 255, 255, 0.05)",
-																},
-															}}
-														>
-															<ListItemText
-																primary={
-																	<Typography
-																		sx={{ color: "white", fontWeight: "500" }}
-																	>
-																		{track.name}
-																	</Typography>
-																}
-																secondary={
-																	<Typography sx={{ color: "#aaa" }}>
-																		{track.artists}
-																	</Typography>
-																}
-															/>
-															<Chip
-																label={
-																	track.status === "pending"
-																		? "Pending"
-																		: track.status === "searching"
-																		? "Searching..."
-																		: track.status === "found"
-																		? "Found"
-																		: track.status === "not-found"
-																		? "Not Found"
-																		: track.status === "added"
-																		? "Added"
-																		: track.status
-																}
+												<Chip
+													label={getPlaylistStatusText(playlist.status)}
+													sx={{
+														backgroundColor:
+															playlist.status === "completed"
+																? "#4caf50"
+																: playlist.status === "error"
+																? "#f44336"
+																: playlist.status === "searching" ||
+																  playlist.status === "adding"
+																? "#646cff"
+																: "#333",
+														color: "white",
+														fontWeight: "500",
+													}}
+													size="small"
+												/>
+												{playlist.tracks.length > 0 && (
+													<Typography
+														variant="body2"
+														sx={{ color: "#aaa", fontWeight: "500" }}
+													>
+														{
+															playlist.tracks.filter(
+																(t) => t.status === "found" || t.status === "added"
+															).length
+														}{" "}
+														/ {playlist.tracks.length} found
+													</Typography>
+												)}
+											</Box>
+										</AccordionSummary>
+										<AccordionDetails sx={{ background: "transparent", color: "white" }}>
+											{playlist.tracks.length > 0 ? (
+												<>
+													{playlist.status === "searching" &&
+														typeof playlist.currentTrackIndex === "number" && (
+															<Box sx={{ mb: 2 }}>
+																<Typography
+																	variant="body2"
+																	sx={{ color: "#aaa", mb: 1 }}
+																	gutterBottom
+																>
+																	Processing track {playlist.currentTrackIndex + 1} of{" "}
+																	{playlist.tracks.length}
+																</Typography>
+																<LinearProgress
+																	variant="determinate"
+																	value={
+																		(playlist.currentTrackIndex /
+																			playlist.tracks.length) *
+																		100
+																	}
+																	sx={{
+																		backgroundColor: "#333",
+																		"& .MuiLinearProgress-bar": {
+																			backgroundColor: "#646cff",
+																		},
+																		borderRadius: "4px",
+																	}}
+																/>
+															</Box>
+														)}
+													<List dense sx={{ padding: 0 }}>
+														{playlist.tracks.map((track, trackIndex) => (
+															<ListItem
+																key={trackIndex}
 																sx={{
 																	backgroundColor:
-																		track.status === "found" ||
-																		track.status === "added"
-																			? "#4caf50"
-																			: track.status === "not-found"
-																			? "#f44336"
-																			: track.status === "searching"
-																			? "#646cff"
-																			: "#333",
-																	color: "white",
-																	fontWeight: "500",
-																	fontSize: "0.7rem",
+																		playlist.currentTrackIndex === trackIndex &&
+																		playlist.status === "searching"
+																			? "rgba(100, 108, 255, 0.15)"
+																			: "transparent",
+																	borderRadius: "6px",
+																	mb: 0.5,
+																	border:
+																		playlist.currentTrackIndex === trackIndex &&
+																		playlist.status === "searching"
+																			? "1px solid rgba(100, 108, 255, 0.3)"
+																			: "1px solid transparent",
+																	transition: "all 0.2s ease",
+																	"&:hover": {
+																		backgroundColor: "rgba(255, 255, 255, 0.05)",
+																	},
 																}}
-																size="small"
-															/>
-														</ListItem>
-													))}
-												</List>
-											</>
-										) : (
-											<Typography sx={{ color: "#aaa", fontStyle: "italic" }}>
-												{playlist.status === "fetching"
-													? "Loading tracks..."
-													: "No tracks available"}
-											</Typography>
-										)}
-									</AccordionDetails>
-								</Accordion>
-							))}
-						</Box>
-					) : selectedPlaylistIds.length > 0 ? (
+															>
+																<ListItemText
+																	primary={
+																		<Typography
+																			sx={{ color: "white", fontWeight: "500" }}
+																		>
+																			{track.name}
+																		</Typography>
+																	}
+																	secondary={
+																		<Typography sx={{ color: "#aaa" }}>
+																			{track.artists}
+																		</Typography>
+																	}
+																/>
+																<Chip
+																	label={
+																		track.status === "pending"
+																			? "Pending"
+																			: track.status === "searching"
+																			? "Searching..."
+																			: track.status === "found"
+																			? "Found"
+																			: track.status === "not-found"
+																			? "Not Found"
+																			: track.status === "added"
+																			? "Added"
+																			: track.status
+																	}
+																	sx={{
+																		backgroundColor:
+																			track.status === "found" ||
+																			track.status === "added"
+																				? "#4caf50"
+																				: track.status === "not-found"
+																				? "#f44336"
+																				: track.status === "searching"
+																				? "#646cff"
+																				: "#333",
+																		color: "white",
+																		fontWeight: "500",
+																		fontSize: "0.7rem",
+																	}}
+																	size="small"
+																/>
+															</ListItem>
+														))}
+													</List>
+												</>
+											) : (
+												<Typography sx={{ color: "#aaa", fontStyle: "italic" }}>
+													{playlist.status === "fetching"
+														? "Loading tracks..."
+														: "No tracks available"}
+												</Typography>
+											)}
+										</AccordionDetails>
+									</Accordion>
+								))}
+							</Box>
+						) : selectedPlaylistIds.length > 0 ? (
+							<Box
+								sx={{
+									textAlign: "center",
+									padding: "2rem",
+									background: "#1e1e1e",
+									borderRadius: "8px",
+									border: "2px solid #333",
+								}}
+							>
+								<CircularProgress sx={{ color: "#646cff", mb: 2 }} />
+								<Typography sx={{ color: "#aaa" }}>Loading playlist information...</Typography>
+							</Box>
+						) : (
+							<Typography sx={{ color: "#aaa", textAlign: "center", fontStyle: "italic" }}>
+								Click "Start Transfer" to see progress...
+							</Typography>
+						)}
+					</div>
+				) : (
+					<div
+						style={{
+							textAlign: "center",
+							padding: "2rem",
+							maxWidth: "800px",
+							margin: "0 auto",
+						}}
+					>
 						<Box
 							sx={{
-								textAlign: "center",
-								padding: "2rem",
 								background: "#1e1e1e",
+								padding: "3rem 2rem",
 								borderRadius: "8px",
 								border: "2px solid #333",
 							}}
 						>
-							<CircularProgress sx={{ color: "#646cff", mb: 2 }} />
-							<Typography sx={{ color: "#aaa" }}>Loading playlist information...</Typography>
+							<Typography variant="h6" sx={{ color: "white", mb: 2 }}>
+								No playlists selected for transfer
+							</Typography>
+							<Typography sx={{ color: "#aaa" }}>
+								Please go back and select playlists to transfer.
+							</Typography>
 						</Box>
-					) : (
-						<Typography sx={{ color: "#aaa", textAlign: "center", fontStyle: "italic" }}>
-							Click "Start Transfer" to see progress...
-						</Typography>
-					)}
-				</div>
-			) : (
-				<div style={{ textAlign: "center", padding: "2rem", maxWidth: "800px", margin: "0 auto" }}>
-					<Box
-						sx={{
-							background: "#1e1e1e",
-							padding: "3rem 2rem",
-							borderRadius: "8px",
-							border: "2px solid #333",
-						}}
-					>
-						<Typography variant="h6" sx={{ color: "white", mb: 2 }}>
-							No playlists selected for transfer
-						</Typography>
-						<Typography sx={{ color: "#aaa" }}>Please go back and select playlists to transfer.</Typography>
-					</Box>
-				</div>
-			)}
+					</div>
+				)}
+			</div>
 		</div>
 	);
 };

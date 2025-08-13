@@ -38,7 +38,6 @@ export interface SpotifyPlaylistSelectionProps {
 	selectedPlaylists: Set<string>;
 	tidalAuthenticated: boolean;
 	handleTransferClick: () => void;
-	navigate: NavigateFunction;
 	togglePlaylistSelection: (playlistId: string) => void;
 	clearAllSelections: () => void;
 }
