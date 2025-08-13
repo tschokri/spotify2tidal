@@ -20,7 +20,6 @@ const TidalSuccess = () => {
 	useEffect(() => {
 		const fetchUserData = async () => {
 			try {
-				// Check if we have valid credentials
 				const credentials = await credentialsProvider.getCredentials();
 				if (!credentials?.token) {
 					console.log("❌ No Tidal credentials found, redirecting to home");
@@ -30,7 +29,6 @@ const TidalSuccess = () => {
 
 				setIsAuthenticated(true);
 
-				// Import the API client and fetch user data
 				const { createAPIClient } = await import("@tidal-music/api");
 				const api = createAPIClient(credentialsProvider);
 

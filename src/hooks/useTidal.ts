@@ -59,7 +59,6 @@ export const useTidal = (clientId: string, scopes: string[]) => {
 		try {
 			fetchingUserDataRef.current = true;
 			console.log("Fetching Tidal user data...");
-			// Import the API client
 			const { createAPIClient } = await import("@tidal-music/api");
 			const api = createAPIClient(credentialsProvider);
 
