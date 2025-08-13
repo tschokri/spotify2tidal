@@ -27,20 +27,29 @@ const SpotifyPlaylistSelection = (props: SpotifyPlaylistSelectionProps) => {
 				</div>
 			</header>
 			<div className="grid">
-				{props.playlists.map((playlist) => (
-					<div
-						key={playlist.id}
-						className={`playlist-card ${props.selectedPlaylists.has(playlist.id) ? "selected" : ""}`}
-						onClick={() => props.togglePlaylistSelection(playlist.id)}
-					>
-						<img src={playlist.images[0]?.url} alt={playlist.name} className="playlist-image" />
-						<div className="playlist-content">
-							<div className="playlist-name">{playlist.name}</div>
-							<div className="playlist-tracks">{playlist.tracks?.total} tracks</div>
+				{props.playlists.map((playlist) => {
+					const hasImages = playlist.images && playlist.images.length > 0;
+					const imageUrl = hasImages ? playlist.images[0].url : null;
+
+					return (
+						<div
+							key={playlist.id}
+							className={`playlist-card ${props.selectedPlaylists.has(playlist.id) ? "selected" : ""}`}
+							onClick={() => props.togglePlaylistSelection(playlist.id)}
+						>
+							{imageUrl ? (
+								<img src={imageUrl} alt={playlist.name} className="playlist-image" />
+							) : (
+								<div className="placeholder-image">No Image</div>
+							)}
+							<div className="playlist-content">
+								<div className="playlist-name">{playlist.name}</div>
+								<div className="playlist-tracks">{playlist.tracks?.total} tracks</div>
+							</div>
+							{props.selectedPlaylists.has(playlist.id) && <div className="selection-indicator">✓</div>}
 						</div>
-						{props.selectedPlaylists.has(playlist.id) && <div className="selection-indicator">✓</div>}
-					</div>
-				))}
+					);
+				})}
 			</div>
 		</div>
 	);

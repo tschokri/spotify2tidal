@@ -92,9 +92,37 @@ const App = () => {
 
 	useEffect(() => {
 		const fetchPlaylists = async () => {
-			if (sdk) {
-				const data = await sdk.currentUser.playlists.playlists();
-				setPlaylists(data.items);
+			if (!sdk) return;
+
+			try {
+				console.log("🔍 Fetching all Spotify playlists...");
+				const allPlaylists: SimplifiedPlaylist[] = [];
+				let offset = 0;
+				const limit = 50; // Maximum allowed by Spotify API
+
+				while (true) {
+					console.log(`📄 Fetching page ${Math.floor(offset / limit) + 1} (offset: ${offset})`);
+
+					const response = await sdk.currentUser.playlists.playlists(limit, offset);
+
+					console.log(`✅ Got ${response.items.length} playlists (total: ${response.total})`);
+					allPlaylists.push(...response.items);
+
+					// Check if we've got all playlists
+					if (response.items.length < limit || allPlaylists.length >= response.total) {
+						break;
+					}
+
+					offset += limit;
+
+					// Small delay to be nice to Spotify's API
+					await new Promise((resolve) => setTimeout(resolve, 100));
+				}
+
+				console.log(`🎉 Total playlists found: ${allPlaylists.length}`);
+				setPlaylists(allPlaylists);
+			} catch (error) {
+				console.error("❌ Error fetching playlists:", error);
 			}
 		};
 		if (isAuthenticated) fetchPlaylists();
